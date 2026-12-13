@@ -1,11 +1,30 @@
 <!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>わたしの健康ノート | WAKAYAMA</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:960px;padding:4vw;background:#f5f4ec;color:#183f38;font:16px/1.8 system-ui}header{letter-spacing:.18em;font:bold 13px Georgia}h1{font:600 clamp(26px,5vw,46px) serif;margin-bottom:12px}section{background:white;padding:clamp(16px,3vw,32px);border-radius:22px;margin:22px 0}h2{font-size:21px;margin:0 0 12px}b{color:#a44c26}input,button,textarea,select{padding:11px;border-radius:10px;border:1px solid #ccc;font:inherit;color:inherit;max-width:100%;background:white}button{cursor:pointer;background:#185747;color:white;border:none;margin:4px 0}textarea,label input,select{width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:14px}small{display:block;color:#526761}img{max-width:200px;display:block}article{white-space:pre-line}#bars{height:16px;border-radius:10px;margin:12px 0}summary{cursor:pointer}a{color:inherit}@media print{.edit,button,header,h1,small.intro{display:none}body,section{padding:0;background:white}}
+
+@media screen{
+body{padding:26px max(14px,4vw) 46px}
+button,summary,select,input:not([type=checkbox]){min-height:48px;touch-action:manipulation}
+header{display:flex;align-items:center;justify-content:space-between;letter-spacing:.04em;font:italic bold 18px Georgia}
+header button{font:14px system-ui;background:transparent;color:inherit;text-decoration:underline}
+h1{margin-top:8px}section{box-shadow:0 5px 22px #29443809}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.photos button{padding:12px 3px;font-weight:600}
+.photos button+button,#foods button{background:#eaf2eb;color:#154737}
+#preview[src]{margin:12px auto;max-width:100%;max-height:220px;border-radius:14px}
+#detect{width:100%;background:#ad4923}
+textarea{margin-top:14px;resize:vertical}summary{padding:12px 0;font-weight:bold}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;margin-top:10px;font-size:14px}input,select{font-size:16px}input[type=checkbox]{width:21px;height:21px;vertical-align:middle;accent-color:#185747}
+#report,#err{overflow-wrap:anywhere}#err{color:#963819}
+@media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}}
+}
 </style>
-<header>◒　WAKAYAMA　 /　 HEALTH NOTE</header><h1>わたしの健康ノート</h1><small class=intro>食事と眠りを振り返り、今週の一歩を決めましょう。入力内容はこのページ内で処理し、再読み込みで消えます。共有は空のページのURLで。</small>
+<header>◒ Wakayama<button id=share>サイトを共有 ↗</button></header><h1>わたしの健康ノート</h1><small class=intro>食事と眠りを振り返り、今週の一歩を決めましょう。入力内容はこのページ内で処理し、再読み込みで消えます。共有は空のページのURLで。</small>
 <form autocomplete=off>
 <section class=edit><h2><b>01</b>　食事を記録</h2>
-<input type=file accept="image/*" id=pic><img id=preview alt=""><button type=button id=detect>写真から料理候補を探す</button><small id=statusMsg>初回は外部からAIモデル等を読み込みます。写真は端末内で解析。単品向けで、分量の推定はできません。</small><div id=choices></div>
+<div class=photos><button type=button onclick="$('camera').click()">写真を撮る</button><button type=button onclick="$('pic').click()">写真を選ぶ</button></div>
+<input hidden type=file accept="image/*" capture=environment id=camera><input hidden type=file accept="image/*" id=pic><img id=preview alt=""><button type=button hidden id=detect>写真から料理候補を探す</button><small id=statusMsg>初回は外部からAIモデル等を読み込みます。写真は端末内で解析。単品向けで、分量の推定はできません。</small><div id=choices></div>
 <textarea id=meal rows=4 placeholder="ご飯 150g&#10;卵 50g"></textarea>
 <small>1行に食品名とグラム数。独自の食品は「食品名 P F C」の順で食べた分の各gを入力（例　弁当 20 15 70）。</small><details><summary>食品一覧から追加する</summary><div id=foods></div></details></section>
 <section class=edit><h2><b>02</b>　からだと生活</h2><div class=grid id=fields></div>
@@ -18,11 +37,12 @@
 <small>成人向けの参考情報です。診断や治療には使えません。栄養値は代表的な概算で商品・調理法により異なります。若山式「痩せる10ヶ条」「睡眠とダイエット」参考。<a href="https://fooddb.mext.go.jp/">食品成分DB</a> ／ <a href="https://www.cdc.gov/healthy-weight-growth/losing-weight/">CDC</a></small>
 <script>
 const $=id=>document.getElementById(id),db={ご飯:[2.5,.3,37],玄米:[2.8,1,36],食パン:[9,4,46],卵:[12,10,.4],鶏むね肉:[23,2,0],納豆:[17,10,12],木綿豆腐:[7,5,1.5],鮭:[22,4,0],牛乳:[3.3,3.8,4.8],バナナ:[1,.2,23],りんご:[.2,.3,16],ブロッコリー:[5,.6,7],キャベツ:[1,.2,5],油:[0,100,0],うどん:[2.6,.4,22],そば:[5,1,26],寿司:[7,2,27],ラーメン:[4,3,12],炒飯:[5,7,31],餃子:[7,10,22],ピザ:[11,10,29],ハンバーガー:[13,11,27],ポテト:[3,11,32],オムレツ:[11,14,2],パンケーキ:[6,8,40],ステーキ:[25,20,0],アイス:[4,8,23],ケーキ:[5,15,40],味噌汁:[2,1,3]}
-function add(n,target){let b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{meal.value+=(meal.value?'\n':'')+n+' ';meal.focus()};$(target).append(b,' ')}
+function add(n,target){let b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{meal.value+=(meal.value?'\n':'')+n+' ';meal.focus();$('result').hidden=true};$(target).append(b,' ')}
 Object.keys(db).forEach(n=>add(n,'foods'))
 const meal=$('meal')
-$('fields').innerHTML=['年齢 歳','身長 cm','体重 kg','目標 kg','体脂肪 % 任意','睡眠 時間'].map((s,i)=>'<label>'+s+'<input type=number step="'+(i?'.1':'1')+'" min="'+[1,80,20,20,1,0][i]+'" max="'+[120,250,400,400,80,24][i]+'" '+(i===4?'':'required')+'></label>').join('')
-$('pic').onchange=()=>{$('choices').replaceChildren();$('preview').src=URL.createObjectURL($('pic').files[0])}
+$('fields').innerHTML=['年齢 歳','身長 cm','体重 kg','目標 kg','体脂肪 % 任意','睡眠 時間'].map((s,i)=>'<label>'+s+'<input type=number inputmode=decimal step="'+(i?'.1':'1')+'" min="'+[1,80,20,20,1,0][i]+'" max="'+[120,250,400,400,80,24][i]+'" '+(i===4?'':'required')+'></label>').join('')
+$('share').onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share)await navigator.share({url,title:document.title});else{await navigator.clipboard.writeText(url);$('share').textContent='URLをコピーしました'}}catch(e){if(e.name!=='AbortError')prompt('共有用URL',url)}}
+$('camera').onchange=$('pic').onchange=e=>{let file=e.target.files[0];if(!file)return;$('detect').hidden=false;URL.revokeObjectURL($('preview').src);$('choices').replaceChildren();$('preview').src=URL.createObjectURL(file);e.target.value=''}
 let model
 $('detect').onclick=async()=>{let s=$('statusMsg');if(!$('preview').naturalWidth)return s.textContent='写真を選んでください'
 s.textContent='解析中です。初回は数分かかります。';$('choices').replaceChildren()
