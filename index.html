@@ -20,22 +20,43 @@ label{display:block;margin-top:10px;font-size:14px}input,select{font-size:16px}i
 @media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr)}}
 }
 </style>
-<header>◒ Wakayama<button id=share>サイトを共有 ↗</button></header><h1>わたしの健康ノート</h1><small class=intro>食事と眠りを振り返り、今週の一歩を決めましょう。入力内容はこのページ内で処理し、再読み込みで消えます。共有は空のページのURLで。</small>
+<link rel=stylesheet href="studio.css?v=14"><header>Wakayama Method<button id=share>サイトを共有 ↗</button></header>
+<div class=hero>
+<svg viewBox="0 0 320 360" aria-hidden="true">
+<defs><linearGradient id="sun" x2=".3" y2="1"><stop stop-color="#f4d797"/><stop offset="1" stop-color="#d37d5b"/></linearGradient></defs>
+<circle cx="190" cy="154" r="105" fill="url(#sun)"/>
+<g stroke="#f7dda0" stroke-width=".65" opacity=".55" fill="none"><circle cx="190" cy="154" r="119"/><circle cx="190" cy="154" r="134"/></g>
+<path fill="#0b323b" d="M0 360Q180 200 320 220V360"/>
+<path fill="#42847b" d="M40 360Q237 214 320 246V360"/>
+<path fill="#163e47" d="M80 360Q262 263 320 280V360"/>
+<g fill="#113943"><circle cx="179" cy="90" r="17"/><circle cx="195" cy="78" r="10"/>
+<path d="M172 101Q175 119 151 116Q111 98 102 63L89 39Q88 33 95 38L112 59Q130 93 162 101L186 100Q220 102 249 61L265 43Q272 39 269 47L257 68Q233 116 202 121Q184 151 201 175Q213 189 210 209L195 280L202 314L185 314L174 224L148 268L119 295L108 290L132 256L149 202Q144 184 158 165Q172 140 151 116Z"/></g>
+<path d="M154 116Q166 142 159 165L195 163Q189 141 201 121L189 108Q173 130 162 109Z" fill="#faf1d6"/>
+<path d="M149 187Q174 196 205 185L210 209L195 280L201 309L184 309L174 224L148 268L120 295L108 290L132 256Z" fill="#25565c"/>
+</svg>
+<span>Active Body Project</span><h1>からだを知る。<br>明日が変わる。</h1>
+<a href="#profile">自分のレポートを作る　↓</a></div>
+<nav><a href="#hub">無料診断</a><a href="#food">食事とPFC</a><a href="#profile">からだと生活</a></nav>
+<section id=hub><h2>気になることから、診断。</h2><p>迷ったら、食事・眠り・活動・ストレス・続け方を振り返る15問から。</p><div id=tests></div>
+<div id=viewer hidden><a id=outside target=_blank rel=noopener>別画面で開く ↗</a><button onclick="closeTest()">一覧に戻る</button><div id=frames></div></div>
+<small>選ぶと公式サイトの診断が開きます。切り替えてもこのページを開いている間は回答を保持します。各診断は独立しています。下のレポートには気づいた点を自分で反映してください。医学的診断・遺伝子検査ではありません。</small></section>
+<small class=intro>ここからは端末内で集計します。食事は任意です。再読み込みで入力は消えます。</small>
 <form autocomplete=off>
-<section class=edit><h2><b>01</b>　食事を記録</h2>
+<section class=edit id=food><h2><b>01</b>　食事を記録</h2>
 <div class=photos><button type=button onclick="$('camera').click()">写真を撮る</button><button type=button onclick="$('pic').click()">写真を選ぶ</button></div>
 <input hidden type=file accept="image/*" capture=environment id=camera><input hidden type=file accept="image/*" id=pic><img id=preview alt=""><button type=button hidden id=detect>写真から料理候補を探す</button><small id=statusMsg>初回は外部からAIモデル等を読み込みます。写真は端末内で解析。単品向けで、分量の推定はできません。</small><div id=choices></div>
 <textarea id=meal rows=4 placeholder="ご飯 150g&#10;卵 50g"></textarea>
 <small>1行に食品名とグラム数。独自の食品は「食品名 P F C」の順で食べた分の各gを入力（例　弁当 20 15 70）。</small><details><summary>食品一覧から追加する</summary><div id=foods></div></details></section>
-<section class=edit><h2><b>02</b>　からだと生活</h2><div class=grid id=fields></div>
+<section class=edit id=profile><h2><b>02</b>　からだと生活</h2><label>一番かなえたいこと<select id=goal><option>体重を整えたい</option><option>朝すっきり起きたい</option><option>疲れにくい生活にしたい</option><option>食欲の波を整えたい</option><option>無理なく運動を続けたい</option></select></label>
+<div class=grid id=fields></div><div class=grid><label>腹囲 cm（任意）<input id=waist type=number min=20 max=300 step=0.1 inputmode=decimal></label><label>気になる部分<select id=area><option>指定なし</option><option>肩まわり</option><option>お腹</option><option>腰まわり</option><option>脚</option></select></label></div>
 <label>日中の活動<select id=activity><option>座る時間が長い</option><option>よく歩く</option><option>定期的に運動</option></select></label>
 <label>睡眠の状態<select id=quality><option>すっきり起きる</option><option>途中で目が覚める</option><option>強い眠気・いびき</option></select></label>
 <label>食習慣<select id=habit><option>おおむね規則的</option><option>夕食が遅い</option><option>間食が多い</option></select></label>
 <p><input id=safe type=checkbox> 妊娠・授乳中、療養・服薬中、摂食障害の既往や不安のいずれにも該当しません</p>
-<button style="width:100%">健康レポートを作る →</button><div id=err role=alert></div></section></form>
-<section id=result hidden><h2>今週の健康レポート</h2><strong id=total></strong><div id=bars></div><article id=report></article><button onclick="print()">印刷・PDFに保存</button></section>
-<small>成人向けの参考情報です。診断や治療には使えません。栄養値は代表的な概算で商品・調理法により異なります。若山式「痩せる10ヶ条」「睡眠とダイエット」参考。<a href="https://fooddb.mext.go.jp/">食品成分DB</a> ／ <a href="https://www.cdc.gov/healthy-weight-growth/losing-weight/">CDC</a></small>
-<script>
+</section><section class=edit><h2><b>03</b>　7日間の振り返り</h2><p>この1週間で当てはまった日数を選びます。各領域の2問に答えると、グラフと行動提案に反映されます。</p><label>公式診断でわかったタイプ・気づき（任意）<textarea id=insight rows=2 maxlength=180 placeholder="例　仕事が遅い日に間食が増える"></textarea></label><div id=checks></div><br><button style="width:100%">グラフ付きレポートを作る →</button><div id=err role=alert></div></section></form>
+<section id=result hidden><h2>わたしの健康レポート</h2><div id=visual></div><strong id=total></strong><div id=bars></div><article id=report></article><button onclick="print()">印刷・PDFに保存</button></section>
+<small>成人向けの参考情報です。診断や治療には使えません。栄養値は代表的な概算で商品・調理法により異なります。若山メソッド HOW・若山式ダイエットバイブル・「痩せる10ヶ条」「睡眠とダイエット」参考。<a href="https://fooddb.mext.go.jp/">食品成分DB</a> ／ <a href="https://www.cdc.gov/healthy-weight-growth/losing-weight/">CDC</a></small>
+<footer><a href="https://fitness-university.jp/shindan/">公式の診断一覧</a><a href="https://lin.ee/8JVloDd">LINEで無料相談</a><a href="https://fitness-university.jp/abp/">3か月のサポート</a><a href="https://princessdiet-method.com/princess-30day/">30日ホームワーク</a><a href="https://fitness-university.jp/privacy/">公式サイトの個人情報保護方針</a></footer><script src="studio.js?v=14"></script><script>
 const $=id=>document.getElementById(id),db={ご飯:[2.5,.3,37],玄米:[2.8,1,36],食パン:[9,4,46],卵:[12,10,.4],鶏むね肉:[23,2,0],納豆:[17,10,12],木綿豆腐:[7,5,1.5],鮭:[22,4,0],牛乳:[3.3,3.8,4.8],バナナ:[1,.2,23],りんご:[.2,.3,16],ブロッコリー:[5,.6,7],キャベツ:[1,.2,5],油:[0,100,0],うどん:[2.6,.4,22],そば:[5,1,26],寿司:[7,2,27],ラーメン:[4,3,12],炒飯:[5,7,31],餃子:[7,10,22],ピザ:[11,10,29],ハンバーガー:[13,11,27],ポテト:[3,11,32],オムレツ:[11,14,2],パンケーキ:[6,8,40],ステーキ:[25,20,0],アイス:[4,8,23],ケーキ:[5,15,40],味噌汁:[2,1,3]}
 function add(n,target){let b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{meal.value+=(meal.value?'\n':'')+n+' ';meal.focus();$('result').hidden=true};$(target).append(b,' ')}
 Object.keys(db).forEach(n=>add(n,'foods'))
@@ -72,5 +93,5 @@ out.push(['座り続けると活動量が少なくなりがちです。昼食後
 ['食事時刻と空腹感を記録し、週末との差を確認しましょう。','夜遅くに食事が集中すると翌朝の食欲に響くことがあります。夕食を少し早めて比べましょう。','間食や飲み物が記録から漏れていないか、時間と量を書き出しましょう。'][$('habit').selectedIndex])
 if(k)out.push(x<12?'入力分はたんぱく質の比率が低めです。主食だけの食事なら、豆腐や魚を一品加えてみましょう。':y>35?'入力分は脂質の割合が高めです。調理油の量を確認し、揚げ物の一部を蒸し料理に。':'次の食事では野菜の副菜も確認しましょう。1食だけで栄養の過不足は判断できません。')}
 out.push($('quality').selectedIndex===2?'強い眠気やいびきは睡眠外来で相談を。眠い時は運転を避けてください。':s<7?'睡眠不足が日中の疲れに関係する可能性があります。就寝準備を15分早め、翌朝の気分を記録しましょう。':$('quality').selectedIndex?'夜中に起きた時刻と回数を記録し、続く場合は医療機関に相談を。':'起床時刻をそろえ、朝の調子を記録しましょう。','7日後に、実行できた日数と体調を振り返りましょう。体重変化の原因はこの入力だけでは特定できません。')
-$('report').textContent=out.join('\n');$('result').hidden=false;$('result').scrollIntoView()}
+visualize({h,w,t,f,ok,age,B,s});$('report').textContent=out.join('\n');$('result').hidden=false;$('result').scrollIntoView()}
 </script></html>
