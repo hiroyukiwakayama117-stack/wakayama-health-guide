@@ -10,7 +10,7 @@ window.nutriSnap=(()=>{
  <details id=nsPhoto><summary>写真から料理の候補を探す</summary><small>写真は端末内で解析します。初回は外部から分類モデルを読み込みます。単品向けです。候補と量は必ずご確認ください。</small></details>
  <div class=ns><input id=nsQuery type=search placeholder="ご飯 150g、すき家 牛丼、商品名・JAN" aria-label="食品検索"><button id=nsSearch class=go>検索</button></div>
  <small id=nsHint></small><div id=nsResults></div>
- <div id=nsRows></div><article id=nsTotal></article>
+ <div id=nsRows></div><article id=nsTotal></article>${mealReview.fields()}
  <small>PFC比率は4・9・4 kcal/g換算。表示カロリーは収録値を使用します。市販品は100gまたは100ml基準のため包装の単位と栄養表示を優先してください。チェーンは2026年10月15日時点の収録値です。</small>
  <p id=nsError role=alert></p><button class=go id=nsSave>この日の食事を保存</button>
  <div class=ns><button id=nsExport>この日をファイルに出力</button><button id=nsLoad>食事ファイルを読込</button><input hidden type=file accept=".json" id=nsFile></div>
@@ -53,8 +53,8 @@ window.nutriSnap=(()=>{
  const valid=(i,a)=>Number.isInteger(i)&&!!catalog[i]&&Number.isFinite(a)&&a>0&&a<=(catalog[i].unit==='食'?50:10000)
  const round=(x,d)=>Math.round((x+Number.EPSILON)*10**d)/10**d
  function calc([,i,a]){let f=catalog[i];return f.values.map((v,j)=>v==null?null:round(v*a/(f.unit==='食'?1:100),digits[j]))}
- function totals(){
- let rows=items.map(calc),s=keys.map((_,i)=>rows.some(r=>r[i]==null)?null:round(rows.reduce((v,r)=>v+r[i],0),digits[i]))
+ function totals(input=items){
+ let rows=input.map(calc),s=keys.map((_,i)=>rows.some(r=>r[i]==null)?null:round(rows.reduce((v,r)=>v+r[i],0),digits[i]))
  let [k,p,f,c]=s,den=p*4+f*9+c*4,ratio=s.slice(1,4).includes(null)||!den?null:[p*400/den,f*900/den,c*400/den]
  return {k,s,ratio}
  }
@@ -69,13 +69,14 @@ window.nutriSnap=(()=>{
  button(controls,'削除',()=>{items.splice(n,1);dirty=true;draw()})
  line.append(controls);el('Rows').append(line)
  })
+ el('Review').innerHTML=mealReview.review(items,totals,opts.targets)
  let {k,s,ratio:r}=totals()
  let split=Array.from(el('Kind').options,(o,j)=>{let rows=items.filter(a=>a[0]===j);return rows.length?o.text+' '+rows.reduce((v,a)=>v+calc(a)[0],0)+' kcal':''}).filter(Boolean).join(' ／ ')
  el('Total').innerHTML=!items.length?'食品を追加すると、食事別と1日分の栄養が表示されます。':`<small>${split}</small><strong>合計 ${k} kcal</strong>
  ${r?`<div class=nsbar style="background:linear-gradient(to right,#83ddc5 ${r[0]}%,#ffbf78 ${r[0]}% ${r[0]+r[1]}%,#cecdfc ${r[0]+r[1]}%)"></div>`:''}
  ${s.slice(1,4).map((v,j)=>labels[j+1]+' '+(v==null?'不明':v+'g')+(r?' ('+r[j].toFixed(1)+'%)':'')).join('　')}
  <p>${s.slice(4).map((v,j)=>labels[j+4]+' '+(v==null?'—':v+units[j+4])).join(' ／ ')}</p>
- <small>${s.includes(null)?'— は一部食品のデータが不足し、合計できない項目です。':''}${!r?'PFC比率を計算できません。':r[0]<12?'入力分はたんぱく質の割合が低めです。主菜の記録漏れがないか確認しましょう。':r[1]>35?'入力分は脂質の割合が高めです。調理油やドレッシングの量を確認しましょう。':'飲み物や調味料も含めて記録できたか確認しましょう。'} 入力分だけで栄養の過不足は判断できません。</small>`
+ <small>${s.includes(null)?'— は一部食品のデータが不足し、合計できない項目です。':''}入力分だけで栄養の過不足は判断できません。</small>`
  }
  function change(d){
  if(!d||d<opts.min||d>opts.today||dirty&&!confirm('保存前の変更を破棄しますか？')){el('Date').value=day;return}
@@ -112,7 +113,7 @@ window.nutriSnap=(()=>{
  }
  dialog.oncancel=e=>{if(dirty&&!confirm('変更を破棄しますか？'))e.preventDefault()}
  el('Close').onclick=()=>{if(!dirty||confirm('変更を破棄しますか？'))dialog.close()}
- dialog.onclose=()=>{el('Photo').querySelector('iframe')?.remove();el('Photo').open=false;el('Rows').replaceChildren();el('Who').textContent='';el('Query').value='';el('Results').replaceChildren();items=[];opts=null}
+ dialog.onclose=()=>{el('Photo').querySelector('iframe')?.remove();el('Photo').open=false;el('Rows').replaceChildren();el('Review').replaceChildren();el('Who').textContent='';el('Query').value='';el('Results').replaceChildren();items=[];opts=null}
  el('Photo').ontoggle=()=>{
  if(el('Photo').open&&!el('Photo').querySelector('iframe')){
  let frame=document.createElement('iframe');frame.title='料理写真';frame.sandbox='allow-scripts';frame.src='food/photo.html';el('Photo').append(frame)
@@ -122,9 +123,11 @@ window.nutriSnap=(()=>{
  el('Query').value=e.data.slice(0,80);search()
  })
  return async options=>{
- opts=options;dirty=false;el('Who').textContent=opts.title;el('Date').min=opts.min;el('Date').max=opts.today;el('Kind').selectedIndex=0
+ opts=options;dirty=false;el('Review').replaceChildren();document.getElementById('nutritionSettings').open=false
+ mealReview.init(opts.targets,opts.saveGoal,v=>{options.targets=v;if(opts===options)draw()})
+ el('Who').textContent=opts.title;el('Date').min=opts.min;el('Date').max=opts.today;el('Kind').selectedIndex=0
  el('Hint').textContent='食品データを準備しています…';el('Total').textContent='';el('History').replaceChildren();err('');dialog.showModal();dialog.scrollTop=0
- try{await (loading??=load());if(opts!==options)return;change(opts.today);el('Hint').textContent='食品・市販品・外食 '+catalog.length.toLocaleString()+'件から検索'}
+ try{await (loading??=load());if(opts!==options)return;change(opts.date||opts.today);el('Hint').textContent='食品・市販品・外食 '+catalog.length.toLocaleString()+'件から検索'}
  catch{loading=null;err('データを読み込めません。接続を確認して開き直してください。')}
  }
 })()

@@ -75,7 +75,7 @@ $('app').onclick=e=>{
  if(a.day){day=a.day;render()}
  if(a.food){
  let c=db.clients.find(c=>c.id===a.food)
- nutriSnap({title:c.name+' さん',today:today(),min:'1900-01-01',logs:c.meals||{},save:async(d,rows)=>{
+ nutriSnap({title:c.name+' さん',today:today(),min:'1900-01-01',logs:c.meals||{},targets:c.targets,saveGoal:async v=>{await persist({...db,clients:db.clients.map(x=>x.id===c.id?{...x,targets:v}:x)});c.targets=v},save:async(d,rows)=>{
  let meals={...c.meals};if(rows.length)meals[d]=rows;else delete meals[d]
  await persist({...db,clients:db.clients.map(x=>x.id===c.id?{...x,meals}:x)});render();return true
  }})

@@ -5,16 +5,16 @@
 </style>
 <header>Wakayama Method<a href="./">無料診断・食事計算 ↗</a></header>
 <div class=line><h1>からだの記録</h1><button id=today class=primary>＋ 今日の記録</button></div>
-<button id=foodLog class=primary>NutriSnap ｜ 食事分析・記録</button><small id=foodInfo></small><div id=notice role=status></div>
-<section id=intro><h2>小さな変化を、見える形に。</h2><p>最初の計測値と目標を登録すると、ここに推移グラフと毎日の振り返りが表示されます。体重以外の項目は分かる日だけで大丈夫です。</p><button id=start>開始値を登録</button> <button id=demo>記入例を見る</button></section>
+<button id=foodLog class=primary>NutriSnap ｜ 食事分析・記録</button><small id=foodInfo></small><button hidden id=lastMeal>直近の食事分析を見る</button><div id=notice role=status></div>
+<section id=intro><h2>小さな変化を、見える形に。</h2><p>最初の計測値と目標を登録すると、ここに推移グラフと毎日の振り返りが表示されます。体重以外の項目は分かる日だけで大丈夫です。</p><button id=start>開始値・体調を登録</button> <button id=demo>記入例を見る</button></section>
 <main hidden id=board>
-<div class=line><b id=asof></b><button id=setup>開始値・目標</button></div>
-<div id=cards></div>
+<div class=line><b id=asof></b><button id=setup>開始値・目標・体調</button></div>
+<details id=bodyReport></details><div id=cards></div>
 <section id=chart><div class=line><h2 id=metric></h2><nav id=range></nav></div><div id=plot></div><small id=legend></small></section>
 <section id=feedback><div class=line><h2>今日のフィードバック</h2><b id=stamp></b></div><div id=tips></div><small>短期の増減には水分や消化中の食物も影響します。記録の重なりだけで脂肪の増減や原因は特定できません。</small></section>
 <details><summary>日別の記録・修正</summary><div id=log></div></details>
 </main>
-<form id=config hidden><section><h2>開始時の数値</h2><label>開始日<input type=date required id=begin></label><div class=grid id=base></div><h2>自分で決めた目標（任意）</h2><div class=grid id=goals></div><small>基礎代謝は体組成計などの表示値を入力してください。目標の適否は医師や管理栄養士にご相談ください。</small><button class=primary>設定を保存</button> <button type=button class=cancel>閉じる</button></section></form>
+<form id=config hidden><section><h2>開始時の数値</h2><label>開始日<input type=date required id=begin></label><div class=grid id=base></div><h2>自分で決めた目標（任意）</h2><div class=grid id=goals></div><small>基礎代謝は体組成計などの表示値を入力してください。目標の適否は医師や管理栄養士にご相談ください。</small><div id=checkForm></div><button class=primary>設定を保存</button> <button type=button class=cancel>閉じる</button></section></form>
 <form id=entry hidden><section><h2>1日の記録</h2><label>記録日<input required type=date id=day></label><p id=mode></p><small>朝の計測値を入力。測っていない項目は空欄にします。</small><div class=grid id=measure></div>
 <h2>食事・運動・睡眠</h2><small>食事と運動はその日の合計、睡眠はその日の朝までの時間です。</small><div class=grid id=life></div>
 <label>食事内容・体調メモ<textarea maxlength=500 id=memo placeholder="朝は納豆ご飯、昼は外食。夜は軽め"></textarea></label>
@@ -23,4 +23,4 @@
 <p role=alert id=status></p>
 <details><summary>保存先とデータ管理</summary><p>記録はこの端末の同じブラウザに保存されます。共用端末では利用をお控えください。同期・自動送信はありません。サイトデータを消すと記録も消えます。</p><button id=download>記録を書き出す</button> <button class=danger id=clear>全記録を消去</button></details>
 <footer>この端末のブラウザ内に保存します。通知の配信はありません。<br><a href="https://health.clevelandclinic.org/weight-fluctuations">体重変動について</a>　<a href="https://www.cdc.gov/healthy-weight-growth/losing-weight/">生活記録について</a></footer>
-<script src="food/snap.js"></script><script src="daily.js?v=17"></script></html>
+<link rel=stylesheet href="health.css"><script src="food/review.js"></script><script src="food/snap.js?v=171"></script><script src="body-questions.js"></script><script src="check.js"></script><script src="daily.js?v=171"></script></html>
