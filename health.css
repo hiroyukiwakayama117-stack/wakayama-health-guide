@@ -11,4 +11,4 @@
 #snap .ngrid input{display:block;width:100%}#snap .ngrid label{font-size:13px}
 @media(min-width:660px){.duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}#snap .ngrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media print{body>*:not(#board),#board>*:not(#bodyReport),#bodyReport button{display:none!important}#bodyReport{padding:0;box-shadow:none}#bodyReport tr,.duo{break-inside:avoid}#bodyReport svg{max-height:230px}body{padding:0}*{print-color-adjust:exact}}
-@media print{@page{size:A4;margin:14mm}#bodyReport .checkPage{break-before:page}#bodyReport td,#bodyReport th{padding:11px 4px}#bodyReport svg{max-height:310px}#bodyReport .duo{display:grid;grid-template-columns:1fr 1fr}html,body{background:white}}
+@media print{@page{size:A4;margin:14mm}#bodyReport .checkPage{break-before:page}#bodyReport td,#bodyReport th{padding:7px 4px}#bodyReport svg{max-height:310px}#bodyReport .duo{display:grid;grid-template-columns:1fr 1fr}html,body{background:white}}
