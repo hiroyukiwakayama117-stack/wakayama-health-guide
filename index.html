@@ -42,7 +42,7 @@ label{display:block;margin-top:10px;font-size:14px}input,select{font-size:16px}i
 <small>選ぶと公式サイトの診断が開きます。切り替えてもこのページを開いている間は回答を保持します。各診断は独立しています。下のレポートには気づいた点を自分で反映してください。医学的診断・遺伝子検査ではありません。</small></section>
 <small class=intro>ここからは端末内で集計します。食事は任意です。再読み込みで入力は消えます。</small>
 <form autocomplete=off>
-<section class=edit id=food><h2><b>01</b>　食事を記録</h2>
+<section class=edit id=food><h2><b>01</b>　食事を記録</h2><a href="dashboard.html#snap">NutriSnapで食品検索・食事記録 →</a><h3>レポート用の簡易計算</h3>
 <div class=photos><button type=button onclick="$('camera').click()">写真を撮る</button><button type=button onclick="$('pic').click()">写真を選ぶ</button></div>
 <input hidden type=file accept="image/*" capture=environment id=camera><input hidden type=file accept="image/*" id=pic><img id=preview alt=""><button type=button hidden id=detect>写真から料理候補を探す</button><small id=statusMsg>初回は外部からAIモデル等を読み込みます。写真は端末内で解析。単品向けで、分量の推定はできません。</small><div id=choices></div>
 <textarea id=meal rows=4 placeholder="ご飯 150g&#10;卵 50g"></textarea>

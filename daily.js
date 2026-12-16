@@ -20,7 +20,7 @@ function save(next){
  if(sample)return
  try{if(next)localStorage.setItem(key,JSON.stringify(next));else localStorage.removeItem(key)}
  catch{$('status').textContent='保存できませんでした。空き容量とブラウザの保存設定を確認してください。';$('status').scrollIntoView();return}
- data=next;render();window.scrollTo(0,0)
+ data=next;render();window.scrollTo(0,0);return true
 }
 function openForm(id){
  $('status').textContent=''
@@ -51,7 +51,7 @@ $('today').onclick=()=>edit(now())
 $('day').onchange=()=>{if($('day').validity.valid)edit($('day').value)}
 $('entry').onsubmit=e=>{
  e.preventDefault()
- let row={reviewed:$('reviewed').checked,m:read('measure'),h:read('life'),note:$('memo').value.trim(),tags:inputs('tags').flatMap((el,i)=>el.checked?[i]:[])}
+ let row={...data.records[$('day').value],reviewed:$('reviewed').checked,m:read('measure'),h:read('life'),note:$('memo').value.trim(),tags:inputs('tags').flatMap((el,i)=>el.checked?[i]:[])}
  if(![...row.m,...row.h].some(x=>x!=null)&&!row.note&&!row.tags.length)return alert('記録する項目を一つ以上入力してください。')
  save({...data,records:{...data.records,[$('day').value]:row}})
 }
@@ -131,6 +131,9 @@ function feedback(){
 }
 function render(){
  openForm()
+ $('foodLog').hidden=sample
+ let recent=data&&Object.keys(data.records).filter(k=>data.records[k].meals?.length).sort().at(-1)
+ $('foodInfo').textContent=recent?recent+' 食事計 '+data.records[recent].mealKcal+' kcal':''
  $('board').hidden=!data;$('intro').hidden=!!data
  $('notice').replaceChildren()
  for(let id of ['setup','today','clear','download'])$(id).hidden=sample
@@ -159,3 +162,17 @@ $('demo').onclick=()=>{
 }
 window.addEventListener('storage',e=>{if(e.key===key)location.reload()})
 render()
+$('foodLog').onclick=()=>{
+ if(sample)return
+ if(!data){$('start').click();$('status').textContent='先に開始値を登録してください。';return}
+ if(!$('entry').hidden||!$('config').hidden){alert('入力中の記録を保存するか閉じてください。');return}
+ const logs={}
+ for(const [d,r] of Object.entries(data.records))if(r.meals?.length)logs[d]=r.meals
+ nutriSnap({title:'わたしの食事記録',min:data.start,today:now(),logs,save:(d,rows,{k})=>{
+ let r=structuredClone(data.records[d]||{m:[null,null,null,null],h:[null,null,null,null],tags:[],note:''})
+ if(r.h[0]!=null&&r.h[0]!==r.mealKcal&&!confirm('手入力の摂取量を食事分析の合計で置き換えますか？'))return false
+ r.meals=rows;r.mealKcal=rows.length?k:null;r.h[0]=r.mealKcal
+ return save({...data,records:{...data.records,[d]:r}})
+ }})
+}
+if(location.hash==='#snap')$('foodLog').click()

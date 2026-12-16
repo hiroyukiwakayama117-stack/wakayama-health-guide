@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><style>button,input{padding:8px;max-width:95%}img{display:block;max-height:76px}body{font:14px system-ui}</style><input hidden id=camera type=file accept="image/*" capture=environment><input id=pic type=file accept="image/*"><img id=preview><button hidden id=detect>料理候補を調べる</button><div id=statusMsg></div><div id=choices></div><script>const $=id=>document.getElementById(id);function add(n){let b=document.createElement('button');b.textContent=n;b.onclick=()=>parent.postMessage(n,'*');$('choices').append(b)}
+$('camera').onchange=$('pic').onchange=e=>{let file=e.target.files[0];if(!file)return;$('detect').hidden=false;URL.revokeObjectURL($('preview').src);$('choices').replaceChildren();$('preview').src=URL.createObjectURL(file);e.target.value=''}
+let model
+$('detect').onclick=async()=>{let s=$('statusMsg');if(!$('preview').naturalWidth)return s.textContent='写真を選んでください'
+s.textContent='解析中です。初回は数分かかります。';$('choices').replaceChildren()
+try{let {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6');env.allowLocalModels=false;env.useBrowserCache=false;env.backends.onnx.wasm.numThreads=1
+model??=await pipeline('image-classification','onnx-community/swin-finetuned-food101-ONNX',{dtype:'q8'})
+env.backends.onnx.wasm.numThreads=1;let a=await model($('preview').src,{top_k:3})
+let dict={sashimi:'刺身',chicken_wings:'手羽',chicken_curry:'チキンカレー',chicken_quesadilla:'チキン',takoyaki:'たこ焼き',edamame:'えだまめ',gyoza:'餃子',apple_pie:'アップルパイ',beef_carpaccio:'牛肉',beef_tartare:'牛肉',bibimbap:'ビビンバ',caesar_salad:'シーザーサラダ',carrot_cake:'ケーキ',churros:'チュロス',club_sandwich:'サンド',donuts:'ドーナツ',eggs_benedict:'卵',fish_and_chips:'フライ',french_toast:'フレンチトースト',fried_calamari:'いか',grilled_salmon:'さけ',hot_dog:'ホットドッグ',lasagna:'ラザニア',macarons:'マカロン',nachos:'チップス',onion_rings:'オニオン',oysters:'かき',paella:'パエリア',pho:'フォー',pork_chop:'豚肉',risotto:'リゾット',seaweed_salad:'海藻',spaghetti_bolognese:'ミートソース',spaghetti_carbonara:'カルボナーラ',spring_rolls:'春巻',tacos:'タコス',tiramisu:'ティラミス',waffles:'ワッフル',sushi:'寿司',ramen:'ラーメン',fried_rice:'炒飯',dumplings:'餃子',pizza:'ピザ',hamburger:'ハンバーガー',french_fries:'ポテト',omelette:'オムレツ',pancakes:'パンケーキ',steak:'ステーキ',ice_cream:'アイス',cheesecake:'ケーキ',chocolate_cake:'ケーキ',miso_soup:'味噌汁'}
+s.textContent='候補 '+a.map(x=>dict[x.label.replaceAll(' ','_')]||x.label).join(' / ')+'。合う食品を選び、量を入力してください。食事以外の画像にも候補が出ます。誤判定時は手入力で。'
+a.forEach(x=>{let n=dict[x.label.replaceAll(' ','_')];if(n)add(n,'choices')})
+}catch(e){s.textContent='解析できませんでした。食品一覧から選んでください。';console.error(e)}}
+</script>

@@ -49,7 +49,7 @@ function render(){
  const heads=['クライアント','開始日・契約期間','体重 kg','目標進捗','契約 / 残り','消化率','次回予定','操作']
  $('list').innerHTML=cs.length?'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+cs.map(c=>{
  let n=used(c),next=sessions(c.id).find(e=>e.state==='予定'&&e.date>=today())
- let cells=['<b>'+safe(c.name)+'</b>',c.start+'<small>〜 '+c.end+'（'+(1+(Date.parse(c.end)-Date.parse(c.start))/86400000)+'日）'+(c.end<today()?' 終了':'')+'</small>',c.initial+' → '+c.current+'<small>目標 '+c.goal+' kg</small>',c.initial===c.goal?'維持目標':bar(100*(c.current-c.initial)/(c.goal-c.initial)),c.total+'回 / <b>'+ (c.total-n)+'回</b><small>'+n+'回実施</small>',bar(n*100/c.total),next?next.date+'<br>'+next.time:'未予約','<div><button data-edit="'+c.id+'">編集</button> <button data-book="'+c.id+'">予定追加</button></div>']
+ let cells=['<b>'+safe(c.name)+'</b>',c.start+'<small>〜 '+c.end+'（'+(1+(Date.parse(c.end)-Date.parse(c.start))/86400000)+'日）'+(c.end<today()?' 終了':'')+'</small>',c.initial+' → '+c.current+'<small>目標 '+c.goal+' kg</small>',c.initial===c.goal?'維持目標':bar(100*(c.current-c.initial)/(c.goal-c.initial)),c.total+'回 / <b>'+ (c.total-n)+'回</b><small>'+n+'回実施</small>',bar(n*100/c.total),next?next.date+'<br>'+next.time:'未予約','<div><button data-edit="'+c.id+'">編集</button> <button data-book="'+c.id+'">予定追加</button> <button data-food="'+c.id+'">食事分析</button></div>']
  return '<tr>'+cells.map((v,i)=>'<td data-title="'+heads[i]+'"><div>'+v+'</div></td>').join('')+'</tr>'
  }).join('')+'</tbody></table>':db.clients.length?'該当する方はいません。':'「＋ クライアント」から担当者を登録してください。'
  let ym=day.slice(0,7),first=ym+'-01',offset=new Date(first+'T12:00').getDay()
@@ -73,6 +73,13 @@ $('app').onclick=e=>{
  let a=e.target.closest('button')?.dataset
  if(!a)return
  if(a.day){day=a.day;render()}
+ if(a.food){
+ let c=db.clients.find(c=>c.id===a.food)
+ nutriSnap({title:c.name+' さん',today:today(),min:'1900-01-01',logs:c.meals||{},save:async(d,rows)=>{
+ let meals={...c.meals};if(rows.length)meals[d]=rows;else delete meals[d]
+ await persist({...db,clients:db.clients.map(x=>x.id===c.id?{...x,meals}:x)});render();return true
+ }})
+ }
  if(a.edit)editor(false,a.edit)
  if(a.book)editor(true,null,a.book)
  if(a.event)editor(true,a.event)
@@ -98,7 +105,7 @@ function editor(event,id,client){
  $('editor').onsubmit=e=>{
  e.preventDefault()
  const fail=s=>$('error').textContent=s
- let row={id:id||uid()}
+ let row={...obj,id:id||uid()}
  for(let [k,,t] of fields){let v=$('editor').elements.namedItem(k).value.trim();if(!v)return fail('空欄を確認してください。');row[k]=t==='number'?Number(v):v}
  let next={...db,[type]:id?db[type].map(x=>x.id===id?row:x):[...db[type],row]}
  if(!event&&row.end<row.start)return fail('契約終了日を確認してください。')
