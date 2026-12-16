@@ -1,0 +1,26 @@
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>からだの記録｜Wakayama Method</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:18px 15px 85px;background:#f4f4ed;color:#153d3e;font:15px/1.65 system-ui;max-width:980px}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{font:bold 18px Georgia}a{color:inherit;font:14px system-ui}h1,h2,p{margin:8px 0}h1{font-size:25px;margin:24px 0 14px}h2{font-size:18px}section,details{background:white;padding:clamp(15px,3vw,26px);border-radius:20px;margin:14px 0;box-shadow:0 5px 20px #20373706}button,input,select,textarea{font:inherit;color:inherit;border:0;padding:10px;border-radius:11px;min-height:44px;cursor:pointer;background:#eaf1ee}input,select,textarea{width:100%;min-width:0;font-size:16px;display:block;margin-top:4px;border:1px solid #d4e1db;background:#fcfdfb}label{min-width:0;font-size:13px}button.primary{background:#11534e;color:white;font-weight:bold;padding:12px 18px}button.on{background:#ffd99b;color:#193737}summary{cursor:pointer;font-weight:bold}.grid,#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}#cards button{text-align:left;background:white;padding:13px;border-radius:16px;border:2px solid transparent}#cards button.on{border-color:#17786b}strong{font-size:25px;letter-spacing:-.03em}small{display:block;font-size:13px;color:#526764}#chart{background:#103e41;color:white}#chart button{padding:6px 10px;font-size:13px}#chart button:not(.on){color:white;background:#ffffff16}#chart small{color:#c8dfdb}svg{width:100%;display:block;max-height:320px}#feedback{border-top:4px solid #d1974f}#tips p{border-left:3px solid #90bfb4;padding-left:12px}#tips b{color:#925825}#tips{overflow-wrap:anywhere}#log{max-height:330px;overflow:auto}#log button{width:100%;margin:4px 0;text-align:left}form{scroll-margin-top:12px}form button{margin-top:12px}#notice{background:#fce6bd;border-radius:10px;padding:8px 12px}#notice:empty,[hidden]{display:none!important}#savebar{position:sticky;bottom:8px}#savebar button{width:100%}.danger{color:#903e30}#intro{background:#123f41;color:white}#intro button{background:#ffda9f;color:#123f41}#intro p{margin-bottom:18px}#status{color:#8b4427}footer{font-size:13px}input[type=date]{appearance:none}#tags label{display:block;padding:6px 0;font-size:15px}input[type=checkbox]{width:20px;height:20px;min-height:0;display:inline;vertical-align:middle;accent-color:#156354}
+@media(min-width:710px){.grid,#cards{grid-template-columns:repeat(4,minmax(0,1fr))}#cards button{padding:18px}}
+</style>
+<header>Wakayama Method<a href="./">無料診断・食事計算 ↗</a></header>
+<div class=line><h1>からだの記録</h1><button id=today class=primary>＋ 今日の記録</button></div>
+<div id=notice role=status></div>
+<section id=intro><h2>小さな変化を、見える形に。</h2><p>最初の計測値と目標を登録すると、ここに推移グラフと毎日の振り返りが表示されます。体重以外の項目は分かる日だけで大丈夫です。</p><button id=start>開始値を登録</button> <button id=demo>記入例を見る</button></section>
+<main hidden id=board>
+<div class=line><b id=asof></b><button id=setup>開始値・目標</button></div>
+<div id=cards></div>
+<section id=chart><div class=line><h2 id=metric></h2><nav id=range></nav></div><div id=plot></div><small id=legend></small></section>
+<section id=feedback><div class=line><h2>今日のフィードバック</h2><b id=stamp></b></div><div id=tips></div><small>短期の増減には水分や消化中の食物も影響します。記録の重なりだけで脂肪の増減や原因は特定できません。</small></section>
+<details><summary>日別の記録・修正</summary><div id=log></div></details>
+</main>
+<form id=config hidden><section><h2>開始時の数値</h2><label>開始日<input type=date required id=begin></label><div class=grid id=base></div><h2>自分で決めた目標（任意）</h2><div class=grid id=goals></div><small>基礎代謝は体組成計などの表示値を入力してください。目標の適否は医師や管理栄養士にご相談ください。</small><button class=primary>設定を保存</button> <button type=button class=cancel>閉じる</button></section></form>
+<form id=entry hidden><section><h2>1日の記録</h2><label>記録日<input required type=date id=day></label><p id=mode></p><small>朝の計測値を入力。測っていない項目は空欄にします。</small><div class=grid id=measure></div>
+<h2>食事・運動・睡眠</h2><small>食事と運動はその日の合計、睡眠はその日の朝までの時間です。</small><div class=grid id=life></div>
+<label>食事内容・体調メモ<textarea maxlength=500 id=memo placeholder="朝は納豆ご飯、昼は外食。夜は軽め"></textarea></label>
+<div id=tags></div><label><input id=reviewed type=checkbox> 上の6項目を確認済み（未選択は該当なしとして比較）</label><small>分析には数値とチェック項目を使います。メモは日別記録から見返せます。</small>
+<div id=savebar><button class=primary>保存して振り返る</button></div><button type=button class=cancel>閉じる</button> <button type=button id=remove class=danger>この日を削除</button></section></form>
+<p role=alert id=status></p>
+<details><summary>保存先とデータ管理</summary><p>記録はこの端末の同じブラウザに保存されます。共用端末では利用をお控えください。同期・自動送信はありません。サイトデータを消すと記録も消えます。</p><button id=download>記録を書き出す</button> <button class=danger id=clear>全記録を消去</button></details>
+<footer>この端末のブラウザ内に保存します。通知の配信はありません。<br><a href="https://health.clevelandclinic.org/weight-fluctuations">体重変動について</a>　<a href="https://www.cdc.gov/healthy-weight-growth/losing-weight/">生活記録について</a></footer>
+<script src="daily.js"></script></html>
