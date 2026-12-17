@@ -10,7 +10,7 @@ panel.innerHTML=`<h2>登録時の体調チェック</h2><small>FU体調チェッ
 <div class=grid>${select(7)}${select(6)}${field('height','身長 cm')}${field('sys','血圧 上 mmHg')}${field('dia','血圧 下 mmHg')}${select(28)}</div>
 <div id=adult>${select(9)}${group(10)}</div><div id=child hidden><label><input name=guardian type=checkbox> 保護者と一緒に確認しました</label>${group(16)}</div>
 ${group(26)}<details><summary>既往歴・服薬・アレルギーの補足</summary>${['既往歴・手術歴','薬の名前','食物アレルギー','困っていること'].map((n,i)=>'<label>'+n+'<input name="note'+i+'" maxlength=150></label>').join('')}</details>
-<h3>最近1か月の様子</h3><small>見出しをタップし、当てはまるものをすべて選択してください。未回答と「該当なし」は区別します。</small>${ids.map(group).join('')}`
+${lifeGuide.fields()}<h3>最近1か月の様子</h3><small>見出しをタップし、当てはまるものをすべて選択してください。未回答と「該当なし」は区別します。</small>${ids.map(group).join('')}`
 const controls=()=>[...panel.querySelectorAll('input,select')]
 function update(){
  let minor=panel.querySelector('[name=q7]').value==='1'

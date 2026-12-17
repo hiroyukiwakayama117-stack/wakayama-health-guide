@@ -6,7 +6,7 @@ const tags=['塩分が多めの食事','遅い夕食','間食あり','外食','�
 const date=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const now=()=>date(new Date()),shift=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10),short=d=>d.slice(5).replace('-','/')
 const fmt=n=>n==null?'—':+n.toFixed(2),delta=n=>(n>0?'+':'')+fmt(n)
-let data=null,sample=false,idx=0,days=30
+let data=null,sample=false,idx=0,days=0
 try{data=JSON.parse(localStorage.getItem(key))}catch{$('status').textContent='保存データを読み込めません。ブラウザの設定を確認してください。'}
 function fields(id,arr){
  $(id).innerHTML=arr.map(([label,u,min,max],i)=>`<label>${label}（${u}）<input type=number inputmode=decimal min="${min}" max="${max}" step="${u==='歩'||u==='kcal'||u==='分'?1:0.1}" ${id==='base'&&!i?'required':''}></label>`).join('')
@@ -39,7 +39,7 @@ $('config').onsubmit=e=>{
  let check=checkup.read(),minor=check.q7?.[0]==='1'
  if(minor&&!check.guardian)return alert('保護者と一緒に確認してください。')
  if(save({...data,start,check,checkDate:now(),base:read('base'),goals:minor?[null,null,null,null]:read('goals'),records})){
- $('bodyReport').open=true;$('bodyReport').scrollIntoView()
+ idx=0;days=0;render();$('chart').scrollIntoView()
  }
 }
 function edit(d){
@@ -73,16 +73,17 @@ function series(i){
 function graph(){
  let [name,u]=metrics[idx],all=series(idx),end=now(),start=days?shift(end,1-days):data.start
  let pts=all.filter(([d])=>d>=start),goal=data.goals[idx]
+ $('progress').innerHTML=idx===0?lifeGuide.progress(data,all):''
  $('metric').textContent=name+'の推移（'+u+'）'
  $('range').replaceChildren()
  for(let n of [7,30,90,0]){let b=document.createElement('button');b.textContent=n?n+'日':'全期間';b.className=n===days?'on':'';b.onclick=()=>{days=n;graph()};$('range').append(b)}
  $('legend').textContent=pts.length+'日分の実測値　'+(goal!=null?'金色の破線は目標 '+goal+u:'')+'　空白日は未計測'
  if(!pts.length){$('plot').textContent='この期間に記録はありません。';return}
  let vals=pts.map(a=>a[1]);if(goal!=null)vals.push(goal)
- let min=Math.min(...vals),max=Math.max(...vals),pad=Math.max(.2,(max-min)*.15)
+ if(idx===0&&data.start>=start)vals.push(data.base[0]);let min=Math.min(...vals),max=Math.max(...vals),pad=Math.max(.2,(max-min)*.15)
  min-=pad;max+=pad
- let x=d=>50+278*(Date.parse(d)-Date.parse(start))/Math.max(86400000,Date.parse(end)-Date.parse(start)),y=v=>16+132*(max-v)/(max-min)
- let svg=''
+ let x=d=>start===end?189:50+278*(Date.parse(d)-Date.parse(start))/Math.max(86400000,Date.parse(end)-Date.parse(start)),y=v=>16+132*(max-v)/(max-min)
+ let svg=idx===0&&data.start>=start?'<circle cx="'+x(data.start)+'" cy="'+y(data.base[0])+'" r="7" fill="none" stroke="#ffc878"/>':''
  for(let i=0;i<=4;i++){let v=max-(max-min)*i/4;svg+='<path stroke="#ffffff30" d="M47 '+y(v)+'H334"/><text x="42" text-anchor="end" y="'+(y(v)+4)+'">'+fmt(v)+'</text>'}
  if(goal!=null)svg+='<path stroke="#f5c27d" stroke-width="2" stroke-dasharray="5 5" d="M47 '+y(goal)+'H334"/>'
  pts.forEach(([d,v],i)=>{
@@ -135,7 +136,7 @@ function feedback(){
 }
 function render(){
  openForm()
- checkup.report(data);$('foodLog').hidden=sample
+ lifeGuide.advice(data);checkup.report(data);$('foodLog').hidden=sample
  let recent=data&&Object.keys(data.records).filter(k=>data.records[k].meals?.length).sort().at(-1)
  $('lastMeal').hidden=!recent||sample
  $('lastMeal').onclick=()=>openFood(recent)
@@ -144,8 +145,8 @@ function render(){
  $('notice').replaceChildren()
  for(let id of ['setup','today','clear','download'])$(id).hidden=sample
  if(sample){let exit=document.createElement('button');exit.textContent='例を閉じる';exit.onclick=()=>{sample=false;data=null;render()};$('notice').append('架空の記入例・保存されません　',exit)}
- if(!data){$('log').replaceChildren();$('tips').replaceChildren();$('cards').replaceChildren();$('plot').replaceChildren();return}
- $('asof').textContent=data.start+' 開始 ｜ 項目を選択'
+ if(!data){$('progress').replaceChildren();checkup.load();$('log').replaceChildren();$('tips').replaceChildren();$('cards').replaceChildren();$('plot').replaceChildren();return}
+ $('asof').textContent=data.start+' 開始'
  $('cards').replaceChildren()
  metrics.forEach(([name,u],i)=>{
  let [d,v]=series(i).at(-1)||[],goal=data.goals[i],base=data.base[i],b=document.createElement('button')
@@ -162,7 +163,7 @@ function render(){
  }
 }
 $('demo').onclick=()=>{
- sample=true;data={start:shift(now(),-20),base:[68,32,86,1350],goals:[65,29,82,1360],records:{}}
+ sample=true;data={checkDate:shift(now(),-20),check:{q7:["0"],q34:["1","5","13"],q32:["3","4","7"],week0:["4〜7日"],week1:["1〜3日"],week5:["1〜3日"],q38:["5"]},start:shift(now(),-20),base:[68,32,86,1350],goals:[65,29,82,1360],records:{}}
  for(let i=0;i<=20;i++)data.records[shift(data.start,i)]={m:[fmt(68-i*.073+Math.sin(i*1.8)*.24),fmt(32-i*.05),fmt(86-i*.07),1350+i],h:[1900-i*5,12+i,fmt(6+i*.06),5000+i*120],note:'',reviewed:true,tags:i%3===1?[0,3]:[]}
  render()
 }
