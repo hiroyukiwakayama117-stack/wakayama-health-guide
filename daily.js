@@ -18,7 +18,19 @@ const read=id=>inputs(id).map(e=>e.value===''?null:e.valueAsNumber)
 const write=(id,v)=>inputs(id).forEach((e,i)=>e.value=v?.[i]??'')
 function save(next){
  if(sample)return
- try{if(next)localStorage.setItem(key,JSON.stringify(next));else localStorage.removeItem(key)}
+ if(next){
+ const snapshot=({start,base,goals,check,checkDate,targets})=>structuredClone({start,base,goals,check,checkDate,targets})
+ const old=snapshot(data||next)
+ next.initial=data?.initial||old
+ next.history=data?.history||[]
+ if(JSON.stringify(old)!==JSON.stringify(snapshot(next)))next.history=[...next.history,{...old,until:now()}]
+ }
+ try{
+ if(next&&JSON.stringify(JSON.parse(localStorage.getItem(key)))!==JSON.stringify(data)){
+ $('status').textContent='別の画面で記録が更新されました。入力内容を控え、再読み込みしてください。'
+ $('status').scrollIntoView();return false
+ }
+ if(next)localStorage.setItem(key,JSON.stringify(next));else localStorage.removeItem(key)}
  catch{$('status').textContent='保存できませんでした。空き容量とブラウザの保存設定を確認してください。';$('status').scrollIntoView();return}
  data=next;render();window.scrollTo(0,0);return true
 }
@@ -27,7 +39,7 @@ function openForm(id){
  for(let n of ['config','entry'])$(n).hidden=id!==n
  if(id)$(id).scrollIntoView()
 }
-document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>{openForm();window.scrollTo(0,0)})
+document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>{journal.reset();openForm();window.scrollTo(0,0)})
 $('setup').onclick=$('start').onclick=()=>{
  $('begin').max=now();$('begin').value=data?.start||now()
  write('base',data?.base);write('goals',data?.goals);openForm('config');checkup.load(data?.check)
@@ -47,7 +59,7 @@ function edit(d){
  $('day').min=data.start;$('day').max=now();$('day').value=d
  let row=data.records[d]
  $('reviewed').checked=!!row?.reviewed;$('mode').textContent=row?'保存済みの記録を編集します。':'新しい記録です。'
- write('measure',row?.m);write('life',row?.h);$('memo').value=row?.note||''
+ write('measure',row?.m);write('life',row?.h);journal.edit(row);$('memo').value=row?.note||''
  inputs('tags').forEach((el,i)=>el.checked=row?.tags.includes(i)||false)
  $('remove').hidden=!row;openForm('entry')
 }
@@ -56,15 +68,20 @@ $('day').onchange=()=>{if($('day').validity.valid)edit($('day').value)}
 $('entry').onsubmit=e=>{
  e.preventDefault()
  let row={...data.records[$('day').value],reviewed:$('reviewed').checked,m:read('measure'),h:read('life'),note:$('memo').value.trim(),tags:inputs('tags').flatMap((el,i)=>el.checked?[i]:[])}
- if(![...row.m,...row.h].some(x=>x!=null)&&!row.note&&!row.tags.length)return alert('記録する項目を一つ以上入力してください。')
- save({...data,records:{...data.records,[$('day').value]:row}})
+ journal.commit($('day').value,row)
 }
-$('remove').onclick=()=>{if(confirm('この日の記録を削除しますか？')){let records={...data.records};delete records[$('day').value];save({...data,records})}}
-$('clear').onclick=()=>{if(data&&confirm('開始値、目標、全日分の記録を消去します。元に戻せません。'))save(null)}
-$('download').onclick=()=>{
- if(!data)return alert('まだ記録がありません。')
- let a=document.createElement('a');a.download='健康記録-'+now()+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({metrics,habits,tags,data},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+$('remove').onclick=async()=>{
+ if(!confirm('この日の食事分析・写真を含む記録を削除しますか？'))return
+ let records={...data.records},d=$('day').value,old=records[d];delete records[d]
+ if(save({...data,records})){journal.reset();try{await journal.erase(journal.ids(old))}catch{alert('写真を削除できませんでした。')}}
 }
+$('clear').onclick=async()=>{
+ if(confirm('初回情報、設定履歴、写真、全日分の記録を消去します。元に戻せません。')&&save(null)){
+ journal.reset();$('config').reset()
+ try{await journal.clear()}catch{alert('写真の消去に失敗しました。再度お試しください。')}
+ }
+}
+$('download').onclick=journal.download
 function series(i){
  let map=new Map([[data.start,data.base[i]]])
  for(let [d,r] of Object.entries(data.records))if(r.m[i]!=null)map.set(d,r.m[i])
@@ -135,6 +152,13 @@ function feedback(){
  $('tips').innerHTML=lines.map(s=>'<p>'+s+'</p>').join('')
 }
 function render(){
+ journal.render()
+ $('history').replaceChildren()
+ if(data)for(let [i,v] of [data.initial||data,...(data.history||[]),data].entries()){
+ let p=document.createElement('p')
+ p.textContent=(i===0?'初回登録':v.until?v.until+' 変更前':'現在')+' ｜ '+v.start+' 開始　'+metrics.map(([n,u],j)=>n+' '+fmt(v.base[j])+' → '+fmt(v.goals[j])+u).join(' ／ ')
+ $('history').append(p)
+ }
  openForm()
  lifeGuide.advice(data);checkup.report(data);$('foodLog').hidden=sample
  let recent=data&&Object.keys(data.records).filter(k=>data.records[k].meals?.length).sort().at(-1)
@@ -158,13 +182,13 @@ function render(){
  $('log').replaceChildren()
  for(let d of Object.keys(data.records).sort().reverse()){
  let r=data.records[d],b=document.createElement('button')
- b.textContent=d+'　'+[...r.m,...r.h].map((v,i)=>v==null?'':[...metrics,...habits][i][0]+v+[...metrics,...habits][i][1]).filter(Boolean).join(' ／ ')+' '+r.tags.map(i=>tags[i]).join('・')+' '+r.note
+ b.textContent=d+'　'+[...r.m,...r.h].map((v,i)=>v==null?'':[...metrics,...habits][i][0]+v+[...metrics,...habits][i][1]).filter(Boolean).join(' ／ ')+' '+r.tags.map(i=>tags[i]).join('・')+' '+r.note+' '+(r.sport||[]).map(e=>e.name+e.min+'分').join('・')+' '+(r.plates||[]).map(x=>x.note).join(' ')+' '+(r.change||'')+(journal.ids(r).length?' 写真'+journal.ids(r).length+'枚':'')
  b.disabled=sample;b.onclick=()=>edit(d);$('log').append(b)
  }
 }
 $('demo').onclick=()=>{
  sample=true;data={checkDate:shift(now(),-20),check:{q7:["0"],q34:["1","5","13"],q32:["3","4","7"],week0:["4〜7日"],week1:["1〜3日"],week5:["1〜3日"],q38:["5"]},start:shift(now(),-20),base:[68,32,86,1350],goals:[65,29,82,1360],records:{}}
- for(let i=0;i<=20;i++)data.records[shift(data.start,i)]={m:[fmt(68-i*.073+Math.sin(i*1.8)*.24),fmt(32-i*.05),fmt(86-i*.07),1350+i],h:[1900-i*5,12+i,fmt(6+i*.06),5000+i*120],note:'',reviewed:true,tags:i%3===1?[0,3]:[]}
+ for(let i=0;i<=20;i++)data.records[shift(data.start,i)]={m:[fmt(68-i*.073+Math.sin(i*1.8)*.24),fmt(32-i*.05),fmt(86-i*.07),1350+i],h:[1900-i*5,i%3?12+i:0,fmt(6+i*.06),5000+i*120],sport:i%3?[{name:'散歩',min:12+i}]:[],change:i===10?'夕食後の散歩を延長':'',note:'',reviewed:true,tags:i%3===1?[0,3]:[]}
  render()
 }
 window.addEventListener('storage',e=>{if(e.key===key)location.reload()})
@@ -176,10 +200,10 @@ function openFood(date){
  if(!$('entry').hidden||!$('config').hidden){alert('入力中の記録を保存するか閉じてください。');return}
  const logs={}
  for(const [d,r] of Object.entries(data.records))if(r.meals?.length)logs[d]=r.meals
- nutriSnap({title:'わたしの食事記録',min:data.start,today:now(),date,logs,targets:data.targets,saveGoal:v=>{if(!save({...data,targets:v}))throw Error()},save:(d,rows,{k})=>{
+ nutriSnap({title:'わたしの食事記録',min:data.start,today:now(),date,logs,targets:data.targets,saveGoal:v=>{if(!save({...data,targets:v}))throw Error()},save:(d,rows,{k,s})=>{
  let r=structuredClone(data.records[d]||{m:[null,null,null,null],h:[null,null,null,null],tags:[],note:''})
  if(r.h[0]!=null&&r.h[0]!==r.mealKcal&&!confirm('手入力の摂取量を食事分析の合計で置き換えますか？'))return false
- r.meals=rows;r.mealKcal=rows.length?k:null;r.h[0]=r.mealKcal
+ r.nutrients=rows.length?s:null;r.meals=rows;r.mealKcal=rows.length?k:null;r.h[0]=r.mealKcal
  return save({...data,records:{...data.records,[d]:r}})
  }})
 }
